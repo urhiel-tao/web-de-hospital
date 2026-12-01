@@ -1,0 +1,67 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /* Fondo claro tenue anti-deslumbramiento (piedra-salvia cálido #EDF2F1, nunca blanco puro) */
+  body {
+    @apply bg-[#EDF2F1] text-slate-800 antialiased selection:bg-brand-500/20 selection:text-brand-950 transition-colors duration-300 dark:bg-[#050A12] dark:text-slate-100 dark:selection:bg-brand-400/25 dark:selection:text-brand-100;
+    background-image:
+      radial-gradient(at 0% 0%, rgba(15, 118, 110, 0.06) 0px, transparent 50%),
+      radial-gradient(at 100% 10%, rgba(14, 165, 233, 0.05) 0px, transparent 45%);
+    background-attachment: fixed;
+  }
+
+  .dark body {
+    background-image:
+      radial-gradient(at 15% 0%, rgba(20, 173, 168, 0.14) 0px, transparent 48%),
+      radial-gradient(at 88% 8%, rgba(14, 165, 233, 0.09) 0px, transparent 42%);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display tracking-tight;
+  }
+}
+
+@layer components {
+  /* Superficie suave #F6F9F8 que descansa la vista */
+  .card-surface {
+    @apply rounded-3xl border border-[#D4E0DE] bg-[#F6F9F8]/95 shadow-soft backdrop-blur-md transition-all duration-300 dark:border-white/[0.08] dark:bg-slate-900/75 dark:shadow-soft-dark;
+  }
+
+  .card-interactive {
+    @apply card-surface hover:-translate-y-1 hover:border-brand-400/70 hover:bg-[#FAFDFC] hover:shadow-soft-lg dark:hover:border-brand-500/40 dark:hover:bg-slate-900/90;
+  }
+
+  .glass-panel {
+    @apply rounded-2xl border border-white/20 bg-white/10 backdrop-blur-xl shadow-lg;
+  }
+
+  .input-field {
+    @apply w-full rounded-2xl border border-[#CBD8D6] bg-[#FAFDFC] px-4 py-3.5 text-sm text-slate-800 shadow-sm placeholder:text-slate-400 transition-all duration-200 focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-500/15 dark:border-white/10 dark:bg-slate-900/80 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-brand-400 dark:focus:ring-brand-400/15;
+  }
+
+  /* Botones más grandes, claros y táctiles en toda la aplicación */
+  .btn-primary {
+    @apply relative inline-flex items-center justify-center gap-2.5 overflow-hidden rounded-2xl bg-gradient-to-r from-brand-700 via-brand-600 to-teal-600 px-6 py-3 text-sm font-bold text-white shadow-md shadow-brand-700/20 transition-all duration-200 hover:-translate-y-0.5 hover:brightness-105 hover:shadow-lg hover:shadow-brand-600/30 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:focus-visible:ring-offset-slate-950;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl border border-[#C9D7D5] bg-[#F7FAFA] px-5 py-3 text-sm font-bold text-slate-700 shadow-sm backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-400 hover:bg-white hover:text-brand-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:border-white/10 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:border-brand-500/40 dark:hover:bg-slate-800/90;
+  }
+
+  .btn-emergency {
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emergency-600 to-rose-600 px-5 py-3 text-sm font-bold text-white shadow-md shadow-emergency-600/25 transition-all duration-200 hover:-translate-y-0.5 hover:brightness-110 hover:shadow-lg hover:shadow-emergency-600/35 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emergency-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950;
+  }
+
+  .section-eyebrow {
+    @apply inline-flex items-center gap-2 rounded-full border border-brand-300/70 bg-brand-100/70 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-brand-800 dark:border-brand-500/25 dark:bg-brand-500/10 dark:text-brand-300;
+  }
+}

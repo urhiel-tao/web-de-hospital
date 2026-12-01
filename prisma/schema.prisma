@@ -1,0 +1,271 @@
+// ==============================================================================
+// Esquema de Base de Datos - Hospital San Lucas (PostgreSQL + Prisma ORM)
+// ==============================================================================
+// Incluye control de roles (ADMIN, DOCTOR, PATIENT), gestión de turnos,
+// agendas médicas, historias clínicas encriptadas (AES-256-GCM),
+// recordatorios por Email/WhatsApp y auditoría de accesos (AccessLog).
+// ==============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  DOCTOR
+  PATIENT
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum ReminderChannel {
+  EMAIL
+  WHATSAPP
+  BOTH
+  NONE
+}
+
+enum ReminderStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+/// Usuario base del sistema con credenciales seguras (hash bcrypt) y rol asignado.
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(PATIENT)
+  firstName    String
+  lastName     String
+  phone        String?
+  avatarUrl    String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  doctorProfile  DoctorProfile?
+  patientProfile PatientProfile?
+  accessLogs     AccessLog[]
+
+  @@index([role])
+  @@index([email])
+}
+
+/// Especialidad médica ofrecida por el hospital.
+model Specialty {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String   @unique
+  description String
+  icon        String
+  color       String   @default("teal")
+  floor       String?
+  createdAt   DateTime @default(now())
+
+  doctors      DoctorProfile[]
+  appointments Appointment[]
+}
+
+/// Perfil profesional del médico, vinculado a un User con role = DOCTOR.
+model DoctorProfile {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  specialtyId     String
+  licenseNumber   String   @unique // Matrícula Nacional (ej. MN 145.820)
+  bio             String
+  officeRoom      String
+  yearsExperience Int      @default(5)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  specialty      Specialty        @relation(fields: [specialtyId], references: [id])
+  schedules      DoctorSchedule[]
+  appointments   Appointment[]
+  medicalRecords MedicalRecord[]
+
+  @@index([specialtyId])
+}
+
+/// Franja horaria semanal configurada por cada médico para atender turnos.
+model DoctorSchedule {
+  id          String  @id @default(cuid())
+  doctorId    String
+  dayOfWeek   Int     // 0 = Domingo, 1 = Lunes, ..., 6 = Sábado
+  startTime   String  // Formato "HH:mm" (ej. "09:00")
+  endTime     String  // Formato "HH:mm" (ej. "13:00")
+  slotMinutes Int     @default(30)
+  isActive    Boolean @default(true)
+
+  doctor DoctorProfile @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@unique([doctorId, dayOfWeek, startTime])
+  @@index([doctorId, dayOfWeek])
+}
+
+/// Perfil del paciente con datos personales, obra social y campos médicos encriptados.
+model PatientProfile {
+  id                      String          @id @default(cuid())
+  userId                  String          @unique
+  dni                     String          @unique
+  birthDate               DateTime?
+  gender                  String?
+  address                 String?
+  city                    String?
+  insuranceProvider       String?         // Obra social o prepaga (OSDE, Swiss Medical, IOMA, Particular...)
+  insurancePlan           String?
+  insuranceNumber         String?
+  bloodType               String?
+  allergiesEncrypted      String?         // AES-256-GCM
+  medicalHistoryEncrypted String?         // AES-256-GCM (antecedentes clínicos)
+  emergencyContactName    String?
+  emergencyContactPhone   String?
+  reminderChannel         ReminderChannel @default(BOTH)
+  whatsappNumber          String?
+  createdAt               DateTime        @default(now())
+  updatedAt               DateTime        @updatedAt
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  appointments   Appointment[]
+  medicalRecords MedicalRecord[]
+
+  @@index([dni])
+  @@index([insuranceProvider])
+}
+
+/// Turno médico programado entre un paciente y un doctor.
+model Appointment {
+  id                 String            @id @default(cuid())
+  patientId          String
+  doctorId           String
+  specialtyId        String
+  date               DateTime          // Inicio del turno
+  endTime            DateTime          // Fin estimado del turno
+  status             AppointmentStatus @default(SCHEDULED)
+  reason             String?           // Motivo de consulta
+  adminNotes         String?           // Notas administrativas
+  cancellationReason String?
+  createdById        String?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  patient       PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctor        DoctorProfile  @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  specialty     Specialty      @relation(fields: [specialtyId], references: [id])
+  medicalRecord MedicalRecord?
+  reminders     Reminder[]
+
+  @@index([doctorId, date])
+  @@index([patientId, date])
+  @@index([status, date])
+}
+
+/// Evolución clínica, diagnóstico, indicaciones y receta (encriptados en reposo con AES-256-GCM).
+model MedicalRecord {
+  id                     String    @id @default(cuid())
+  appointmentId          String    @unique
+  patientId              String
+  doctorId               String
+  diagnosisEncrypted     String    // Diagnóstico principal (encriptado)
+  indicationsEncrypted   String    // Indicaciones médicas (encriptado)
+  prescriptionEncrypted  String?   // Receta / medicación (encriptado)
+  clinicalNotesEncrypted String?   // Notas evolutivas privadas del médico (encriptado)
+  followUpDate           DateTime?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  appointment Appointment    @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  patient     PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctor      DoctorProfile  @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@index([patientId, createdAt])
+  @@index([doctorId, createdAt])
+}
+
+/// Recordatorios programados/enviados al paciente por Email o WhatsApp.
+model Reminder {
+  id            String          @id @default(cuid())
+  appointmentId String
+  channel       ReminderChannel
+  recipient     String
+  message       String
+  status        ReminderStatus  @default(PENDING)
+  scheduledFor  DateTime
+  sentAt        DateTime?
+  createdAt     DateTime        @default(now())
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@index([appointmentId])
+  @@index([status, scheduledFor])
+}
+
+/// Noticias, campañas de vacunación y avisos institucionales de la portada.
+model Announcement {
+  id          String   @id @default(cuid())
+  title       String
+  summary     String
+  content     String
+  category    String   // Vacunación, Horarios, Prevención, Institucional
+  isUrgent    Boolean  @default(false)
+  publishedAt DateTime @default(now())
+  active      Boolean  @default(true)
+
+  @@index([active, publishedAt])
+}
+
+/// Testimonios verificados de pacientes para el carrusel de portada.
+model Testimonial {
+  id            String   @id @default(cuid())
+  patientName   String
+  specialtyName String
+  rating        Int      @default(5)
+  quote         String
+  featured      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+}
+
+/// Mensajes enviados desde el formulario público de contacto.
+model ContactMessage {
+  id        String   @id @default(cuid())
+  fullName  String
+  email     String
+  phone     String?
+  subject   String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+/// Registro de auditoría de privacidad médica (quién accedió o modificó datos sensibles y cuándo).
+model AccessLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  userRole   String?
+  action     String
+  resource   String
+  resourceId String?
+  ipAddress  String?
+  userAgent  String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([resource, resourceId])
+  @@index([createdAt])
+}
