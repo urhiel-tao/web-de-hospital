@@ -1,4 +1,4 @@
-# 🏥 Hospital San Lucas — Aplicación Web Integral
+# 🏥 Web para Administración Hospitalaria
 
 ![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=next.js)
 ![React](https://img.shields.io/badge/React-19-149eca?logo=react)
@@ -7,14 +7,14 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791?logo=postgresql)
 ![Prisma](https://img.shields.io/badge/Prisma-6-2d3748?logo=prisma)
 
-Aplicación web moderna full-stack para **Hospital San Lucas** (*"Medicina de excelencia, cercanía humana"*). Combina un portal institucional de estética serena (modo claro tenue anti-fatiga visual por defecto + modo oscuro opcional, animaciones guiadas por scroll y menú lateral accesible) con un sistema completo de gestión hospitalaria para **3 roles** (**Administrativo**, **Doctor** y **Paciente**), calendario mensual interactivo, historias clínicas cifradas con **AES-256-GCM** y auditoría de accesos.
+Aplicación web full-stack para **Administración Hospitalaria**. Combina un portal institucional de estética serena (modo claro tenue anti-fatiga visual por defecto + modo oscuro opcional, animaciones guiadas por scroll y menú lateral accesible) con un sistema completo de gestión hospitalaria para **3 roles** (**Administrativo**, **Doctor** y **Paciente**), calendario mensual interactivo, historias clínicas cifradas con **AES-256-GCM** y auditoría de accesos.
 
 ---
 
 ## 📸 Capturas de Pantalla
 
 ### Portada Institucional (Hero Parallax + Guardia 24hs + Scroll Storytelling)
-![Portada Hospital San Lucas](./docs/screenshots/home.png)
+![Portada Web para Administración Hospitalaria](./docs/screenshots/home.png)
 
 ### Portal de Acceso Unificado (3 Roles + Transición Animada)
 ![Inicio de Sesión](./docs/screenshots/login.png)
